@@ -19,7 +19,27 @@ reviewed or refined for your project.
 > read with `list_models` before you spend anything. (Using the API does require
 > a completed purchase — see [Get an API key](#get-an-api-key).)
 
-## Install
+## Connect by signing in
+
+The quickest way — no install and no API key. Add this address to your app as a custom
+connector / remote MCP server, then sign in to PicoBerry when it opens:
+
+```
+https://api.picoberry.ai/mcp
+```
+
+Works in Claude (web, desktop, mobile), ChatGPT, Cursor, VS Code, and Claude Code:
+
+```sh
+claude mcp add --transport http picoberry https://api.picoberry.ai/mcp   # then sign in from /mcp
+```
+
+Set a daily credit limit for the app, or disconnect it, on the
+[API Keys](https://picoberry.ai/dashboard/api-keys) page. The hosted server can't read
+files on your computer — pass image URLs (or attach the image in ChatGPT), or use the
+npm version below, which takes local file paths.
+
+## Run it on your computer
 
 No install needed — run it with `npx`:
 

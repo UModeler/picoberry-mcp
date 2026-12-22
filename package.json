@@ -1,25 +1,41 @@
 {
   "name": "@picoberry/mcp-server",
-  "version": "0.1.8",
+  "version": "0.2.0",
   "description": "PicoBerry MCP server — an AI 3D workspace for games, VR, and beyond, from any MCP client. Generate, remesh, texture, and animate 3D assets; several engines behind one API (query list_models for the live set). A thin wrapper over the PicoBerry /v1 API.",
   "mcpName": "io.github.UModeler/picoberry-mcp",
   "type": "module",
   "bin": {
     "picoberry-mcp": "dist/index.js"
   },
+  "exports": {
+    "./http": {
+      "types": "./dist/http.d.ts",
+      "import": "./dist/http.js",
+      "require": "./dist-cjs/http.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "http": [
+        "./dist/http.d.ts"
+      ]
+    }
+  },
   "files": [
     "dist",
+    "dist-cjs",
     "README.md"
   ],
   "engines": {
     "node": ">=18"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "node scripts/write-version.mjs && tsc && node scripts/build-cjs.mjs",
     "dev": "tsc --watch",
     "start": "node dist/index.js",
     "prepublishOnly": "npm run build",
-    "test": "npm run build && node scripts/stub-e2e.mjs"
+    "test": "npm run build && node scripts/http-e2e.mjs && node scripts/stub-e2e.mjs"
   },
   "keywords": [
     "mcp",
@@ -47,7 +63,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {

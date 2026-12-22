@@ -52,6 +52,8 @@ export class PicoBerryClient {
   constructor(
     private readonly apiKey: string,
     readonly baseUrl: string,
+    /** Extra headers on every call — the hosted server adds its own identification. */
+    private readonly extraHeaders: Record<string, string> = {},
   ) {}
 
   async request<T = unknown>(
@@ -60,6 +62,10 @@ export class PicoBerryClient {
     opts: RequestOptions = {},
   ): Promise<{ data: T; totalCount?: number }> {
     const url = new URL(path, this.baseUrl);
+    // The tools are a wrapper over /v1 and nothing else on that host.
+    if (!url.pathname.startsWith("/v1/")) {
+      throw new PicoBerryError(`Not a /v1 address: ${path}`);
+    }
     if (opts.query) {
       for (const [k, v] of Object.entries(opts.query)) {
         if (v !== undefined) url.searchParams.set(k, String(v));
@@ -71,6 +77,7 @@ export class PicoBerryClient {
       Accept: "application/json",
       // Lets the API tell MCP traffic apart from direct /v1 calls.
       "User-Agent": `picoberry-mcp/${VERSION}`,
+      ...this.extraHeaders,
     };
     let body: string | FormData | undefined;
     if (opts.json !== undefined) {
