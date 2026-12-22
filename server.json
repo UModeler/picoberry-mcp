@@ -13,8 +13,16 @@
     {
       "src": "https://picoberry.ai/icons/apple-icon.png",
       "mimeType": "image/png",
-      "sizes": ["512x512"],
+      "sizes": [
+        "512x512"
+      ],
       "theme": "dark"
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.picoberry.ai/mcp"
     }
   ],
   "packages": [
