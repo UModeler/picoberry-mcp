@@ -4,13 +4,24 @@
 
 <h1 align="center">PicoBerry MCP Server</h1>
 
-Generate **3D models, images, and animations** for game and 3D workflows from any
-MCP client — Claude Code, Cursor, Claude Desktop, Cline — with no HTTP glue. A thin
-wrapper over the [PicoBerry](https://picoberry.ai) `/v1` API, so you get PicoBerry's
-multi-engine pipeline directly inside your agent. Several 3D and image engines
-sit behind one API; call `list_models` for the live set and each engine's cost.
-Generated assets are drafts — useful for prototyping and iteration, and can be
-reviewed or refined for your project.
+One MCP server to generate 3D models with Tripo, Meshy and Hunyuan3D, then
+remesh, texture, rig and animate them. It works with Claude, Claude Code,
+Cursor, VS Code and other MCP clients.
+
+| Task | Engines | With a credit pack only |
+|---|---|---|
+| Text or image to 3D | Tripo, Meshy, Hunyuan3D | Two Tripo engines |
+| Images | Nano Banana, GPT Image, Grok Imagine | One Nano Banana, one GPT Image |
+| Remesh | PB Remesh, Tripo, Meshy | PB Remesh |
+| New texture | Tripo, Meshy | Tripo |
+| Rig and animate | PB Animation, Tripo, Meshy | PB Animation, Tripo |
+
+Connecting is free. To generate, your account needs one purchase: a paid plan,
+which opens every engine, or a one-off credit pack. See
+[pricing](https://picoberry.ai/pricing) for current prices, and call
+`list_models` for the current engines and their credit cost.
+
+Generated models are drafts. Check them in your project before you ship.
 
 📖 **Full reference:** [API + MCP docs](https://api.picoberry.ai/docs/mcp) · [PicoBerry API](https://api.picoberry.ai/docs)
 

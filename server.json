@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.UModeler/picoberry-mcp",
   "title": "PicoBerry",
-  "description": "An AI 3D workspace for games, VR, and beyond. Generate, remesh, texture, and animate 3D assets.",
-  "version": "0.2.0",
+  "description": "Generate 3D with Tripo, Meshy and Hunyuan3D, then remesh, texture, rig and animate.",
+  "version": "0.2.1",
   "repository": {
     "url": "https://github.com/UModeler/picoberry-mcp",
     "source": "github"
@@ -30,7 +30,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@picoberry/mcp-server",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "transport": {
         "type": "stdio"
       },
