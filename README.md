@@ -135,6 +135,24 @@ wait_for_asset(asset_id=B)
 download_asset(asset_id=B, format="fbx", texture_preset="unity")  → signed URL
 ```
 
+## PicoBerry, Meshy MCP or Tripo MCP?
+
+Meshy and Tripo host their own MCP servers. If you only need that vendor's engine, use
+the vendor's server. Use PicoBerry to reach several engines through one connection.
+
+| | PicoBerry | Meshy MCP | Tripo Studio MCP |
+|---|---|---|---|
+| Engines | Tripo, Meshy, Hunyuan3D | Meshy | Tripo |
+| Hosted address | `https://api.picoberry.ai/mcp` | `https://mcp.meshy.ai/mcp` | `https://msapi.tripo3d.ai/mcp` |
+| How you connect | Sign in, or an API key | Sign in, or an API key | Sign in |
+| Needed to start | A free account (two Tripo engines) | A Meshy account; its docs and product page differ on whether the free plan is enough | A Tripo Studio account |
+| Remesh, retexture, rig, animate | Yes | Yes | Yes |
+| Split into parts, unwrap UVs | No | Not on the hosted server | Yes, on paid plans |
+
+Read from each vendor's public pages on December 22, 2026. For Rodin, 3D AI Studio and
+Sloyd, and for what each API costs, see
+[3D MCP servers compared](https://picoberry.ai/mcp-servers-for-3d-generation).
+
 ## Use it alongside Blender MCP
 
 Run this next to [`blender-mcp`](https://github.com/ahujasid/blender-mcp) and the
