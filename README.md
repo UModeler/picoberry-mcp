@@ -8,7 +8,7 @@ One MCP server to generate 3D models with Tripo, Meshy and Hunyuan3D, then
 remesh, texture, rig and animate them. It works with Claude, Claude Code,
 Cursor, VS Code and other MCP clients.
 
-| Task | Engines | With a credit pack only |
+| Task | Engines | Without a paid plan |
 |---|---|---|
 | Text or image to 3D | Tripo, Meshy, Hunyuan3D | Two Tripo engines |
 | Images | Nano Banana, GPT Image, Grok Imagine | One Nano Banana, one GPT Image |
@@ -16,10 +16,10 @@ Cursor, VS Code and other MCP clients.
 | New texture | Tripo, Meshy | Tripo |
 | Rig and animate | PB Animation, Tripo, Meshy | PB Animation, Tripo |
 
-Connecting is free. To generate, your account needs one purchase: a paid plan,
-which opens every engine, or a one-off credit pack. See
-[pricing](https://picoberry.ai/pricing) for current prices, and call
-`list_models` for the current engines and their credit cost.
+Connecting is free, and a free account that signs in can generate right away with
+1,000 credits a month. A paid plan opens every engine. Without one, what you make
+is public under CC BY 4.0. See [pricing](https://picoberry.ai/pricing) for plans
+and credit packs, and call `list_models` for the current engines and their cost.
 
 Generated models are drafts. Check them in your project before you ship.
 
@@ -27,8 +27,8 @@ Generated models are drafts. Check them in your project before you ship.
 
 > **There's no separate subscription for the MCP or the API.** Generation spends
 > the same prepaid PicoBerry credits as the web app, per engine, at rates you can
-> read with `list_models` before you spend anything. (Using the API does require
-> a completed purchase — see [Get an API key](#get-an-api-key).)
+> read with `list_models` before you spend anything. (Signing in works on a free
+> account; an API key needs a completed purchase — see [Get an API key](#get-an-api-key).)
 
 ## Connect by signing in
 

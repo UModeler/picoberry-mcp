@@ -1,6 +1,6 @@
 {
   "name": "@picoberry/mcp-server",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "One MCP server to generate 3D models with Tripo, Meshy and Hunyuan3D, then remesh, texture, rig and animate them. For Claude, Cursor, VS Code and other AI apps.",
   "mcpName": "io.github.UModeler/picoberry-mcp",
   "type": "module",
