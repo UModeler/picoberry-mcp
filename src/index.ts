@@ -82,8 +82,13 @@ function describeDetails(e: PicoBerryError): string {
     if (typeof d.required === "number") parts.push(`the job needs ${d.required} credits`);
     if (typeof d.available === "number") parts.push(`${d.available} available`);
     const need = parts.length ? ` — ${parts.join(", ")}.` : ".";
+    // Newer APIs link straight to checkout for the smallest pack that covers the gap.
+    const pack =
+      typeof d.topUpCredits === "number" && typeof d.topUpPriceUsd === "number"
+        ? ` (${d.topUpCredits} credits for $${d.topUpPriceUsd})`
+        : "";
     const where = isPicoBerryUrl(d.topUpUrl)
-      ? ` The user can top up at ${d.topUpUrl}.`
+      ? ` The user can top up at ${d.topUpUrl}${pack}. Continue once they say they've paid.`
       : "";
     return `${need} Don't retry until the balance is topped up.${where}`;
   }
@@ -107,7 +112,46 @@ async function run(fn: () => Promise<unknown>): Promise<ToolResult> {
   }
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * A local image as a multipart part with its real type. A bare Blob is sent as
+ * application/octet-stream, which the API used to reject as "reference is not an
+ * image" — every image_path upload failed. Read the type from the file's first
+ * bytes, not its extension; anything unknown stays untyped and the API decides.
+ */
+async function imageFile(path: string): Promise<Blob> {
+  const bytes = await readFile(path);
+  const head = bytes.toString("latin1", 0, 12);
+  const type = head.startsWith("\x89PNG")
+    ? "image/png"
+    : head.startsWith("\xff\xd8\xff")
+      ? "image/jpeg"
+      : head.startsWith("RIFF") && head.endsWith("WEBP")
+        ? "image/webp"
+        : head.startsWith("GIF8")
+          ? "image/gif"
+          : "";
+  return new Blob([bytes], { type });
+}
+
+/** Resolves after `ms`, or as soon as `signal` aborts. */
+const sleep = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (signal.aborted) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener("abort", done);
+  });
+
+/**
+ * The longest one wait_for_asset call may block. MCP clients cut a tool call off —
+ * the official SDK and Codex both default to 60 s — while a 3D generation usually
+ * takes about two minutes, so a longer wait reached the agent as a failed tool.
+ */
+const MAX_WAIT_SECONDS = 50;
 
 const server = new McpServer({ name: "picoberry", version: VERSION });
 
@@ -117,11 +161,12 @@ server.tool(
   "list_models",
   "List available generation engines/models and their credit cost for a category. " +
     "Call this before generating instead of hardcoding engine names. Returns " +
-    "[{ name, label, cost, paidOnly, supportsMultiView, supportsUltraMode, ultraCost, ... }] " +
-    "— use `name` as the engine/model value. NOTE: the two 3D surfaces are SEPARATE " +
-    "catalogs — `3d` is text-to-3D, `image-to-3d` is image-to-3D. An unrecognized " +
-    "category silently falls back to `3d`, so a guessed value returns a plausible list " +
-    "that is missing image-only engines.",
+    "[{ name, label, defaultCost, cost, textureCost, paidOnly, supportsMultiView, " +
+    "supportsUltraMode, ultraCost, ... }] — use `name` as the engine/model value. " +
+    "`defaultCost` is what a call with default options charges; for 3D models `cost` alone " +
+    "leaves out the texture, which is on by default. Each generation result reports the " +
+    "actual charge as `creditsCharged`. NOTE: the two 3D surfaces are SEPARATE " +
+    "catalogs — `3d` is text-to-3D, `image-to-3d` is image-to-3D.",
   {
     category: z
       .enum([
@@ -350,7 +395,7 @@ server.tool(
         const form = new FormData();
         const field = paths.length > 1 ? "images" : "image";
         for (const p of paths) {
-          form.append(field, new Blob([await readFile(p)]), basename(p));
+          form.append(field, await imageFile(p), basename(p));
         }
         if (engine) form.append("engine", engine);
         if (polycount) form.append("polycount", String(polycount));
@@ -401,7 +446,7 @@ server.tool(
       // Precedence mirrors the backend facade: local file > asset_id > image_url.
       if (image_path) {
         const form = new FormData();
-        form.append("image", new Blob([await readFile(image_path)]), basename(image_path));
+        form.append("image", await imageFile(image_path), basename(image_path));
         return (await client.request("POST", "/v1/images/parts-board", { form })).data;
       }
       const json = asset_id ? { assetId: asset_id } : { imageUrl: image_url };
@@ -523,28 +568,60 @@ server.tool(
 
 server.tool(
   "wait_for_asset",
-  "Poll an asset until it finishes (taskStatus 2 or 3) or the timeout elapses, then " +
-    "return the final asset. Use right after generate_* / remesh / texture / animate. " +
-    "3D generations can take several minutes.",
+  "Wait for an asset to finish, then return it (taskStatus 2 = succeeded, 3 = failed). " +
+    "Use right after generate_* / remesh / texture / animate. One call waits up to " +
+    `${MAX_WAIT_SECONDS} seconds; a 3D generation usually takes 1–4 minutes, so expect ` +
+    "`stillGenerating: true` a few times and call this again with the same asset_id. " +
+    "That is normal, not a failure — starting the generation over charges again.",
   {
     asset_id: z.string(),
-    timeout_seconds: z.number().int().positive().max(1800).default(600),
+    // Larger values are accepted (0.1.7 allowed 1800) but shortened, so an agent
+    // that asks for a long wait gets a short one instead of an error.
+    timeout_seconds: z
+      .number()
+      .int()
+      .positive()
+      .max(1800)
+      .default(MAX_WAIT_SECONDS)
+      .describe(`seconds to wait in this call; anything above ${MAX_WAIT_SECONDS} is shortened to it`),
     poll_interval_seconds: z.number().int().positive().max(60).default(3),
   },
-  async ({ asset_id, timeout_seconds, poll_interval_seconds }) =>
+  async ({ asset_id, timeout_seconds, poll_interval_seconds }, extra) =>
     run(async () => {
-      const deadline = Date.now() + timeout_seconds * 1000;
-      for (;;) {
-        const { data } = await client.request<{ taskStatus?: number }>(
-          "GET",
-          `/v1/assets/${asset_id}`,
-        );
-        if (data.taskStatus === 2 || data.taskStatus === 3) return data;
-        if (Date.now() >= deadline) {
-          return { timedOut: true, waitedSeconds: timeout_seconds, lastState: data };
+      const waitSeconds = Math.min(timeout_seconds, MAX_WAIT_SECONDS);
+      // One signal ends the wait: our own deadline, or the client cancelling the call.
+      const stop = new AbortController();
+      const end = () => stop.abort();
+      const timer = setTimeout(end, waitSeconds * 1000);
+      extra.signal.addEventListener("abort", end);
+      let last: { taskStatus?: number; progress?: number } = {};
+      try {
+        while (!stop.signal.aborted) {
+          try {
+            last = (
+              await client.request<typeof last>("GET", `/v1/assets/${asset_id}`, {
+                signal: stop.signal,
+              })
+            ).data;
+          } catch (e) {
+            if (stop.signal.aborted) break;
+            throw e;
+          }
+          if (last.taskStatus === 2 || last.taskStatus === 3) return last;
+          await sleep(poll_interval_seconds * 1000, stop.signal);
         }
-        await sleep(poll_interval_seconds * 1000);
+      } finally {
+        clearTimeout(timer);
+        extra.signal.removeEventListener("abort", end);
       }
+      return {
+        stillGenerating: true,
+        assetId: asset_id,
+        taskStatus: last.taskStatus,
+        progress: last.progress,
+        waitedSeconds: waitSeconds,
+        next: "Call wait_for_asset again with the same asset_id. Don't generate again — that charges again.",
+      };
     }),
 );
 
@@ -592,6 +669,22 @@ server.tool(
           })
         ).data,
     ),
+);
+
+server.tool(
+  "delete_asset",
+  "PERMANENTLY delete one of the user's assets and its files — it can't be undone. Only " +
+    "call this for an asset the user has told you to delete; never choose assets yourself, " +
+    "including when a generation fails with 13003 (3D storage full) — list them with " +
+    "list_my_assets(category='3d') and ask. Personal-library assets only. An asset that is " +
+    "still generating or in use by a running job is refused.",
+  { asset_id: z.string() },
+  { title: "Delete asset", readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+  async ({ asset_id }) =>
+    run(async () => {
+      await client.request("DELETE", `/v1/assets/${encodeURIComponent(asset_id)}`);
+      return { deleted: asset_id };
+    }),
 );
 
 /* --------------------------------- Boot -------------------------------- */

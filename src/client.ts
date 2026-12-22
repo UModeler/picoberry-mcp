@@ -44,6 +44,8 @@ export interface RequestOptions {
   /** multipart body (fetch sets the Content-Type + boundary automatically). */
   form?: FormData;
   query?: Record<string, string | number | boolean | undefined>;
+  /** Aborts the request — wait_for_asset uses it so a hung poll can't outlive its wait. */
+  signal?: AbortSignal;
 }
 
 export class PicoBerryClient {
@@ -80,7 +82,7 @@ export class PicoBerryClient {
 
     let res: Response;
     try {
-      res = await fetch(url, { method, headers, body });
+      res = await fetch(url, { method, headers, body, signal: opts.signal });
     } catch (e) {
       throw new PicoBerryError(
         `Network error calling ${method} ${path}: ${(e as Error).message}`,

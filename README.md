@@ -61,7 +61,7 @@ subscription. (An active paid subscription works too, of course.)
 
 | Tool | What it does |
 |------|--------------|
-| `list_models` | Engines + credit cost for a category (`3d` / `image` / `parts-board` / `remesh` / `texture` / `animate`). Call before generating — don't hardcode engines. |
+| `list_models` | Engines + credit cost (`defaultCost`, texture included) for a category (`3d` / `image` / `parts-board` / `remesh` / `texture` / `animate`). Call before generating — don't hardcode engines. |
 | `list_animation_presets` | Animation preset ids, per engine family (`tripo` / `meshy` / `pb`), with optional substring filter. `pb` is PB Animation's motion list; each item carries `body`. |
 | `get_credits` | Current credit balance. |
 | `generate_image` | Text → image (+ optional reference image URLs). `count` (1–4) makes several images in one call → `assets[]`, wait on each id. |
@@ -72,16 +72,19 @@ subscription. (An active paid subscription works too, of course.)
 | `texture` | Re-texture (PBR) an existing 3D asset → new asset. |
 | `animate` | Auto-rig (+ optionally animate) an existing 3D asset → new asset. Tripo/Meshy rig humanoids; PB Animation (`pb-rig` + `body`: `humanoid` / `quadruped` / `other`) also rigs four-legged and other characters — quadrupeds are rig-only for now. |
 | `get_asset` | Status + result URLs for one asset. |
-| `wait_for_asset` | Poll until an asset finishes (or times out), then return it. |
+| `wait_for_asset` | Wait for an asset to finish, then return it. One call waits up to 50 s; if it returns `stillGenerating: true`, call it again with the same id. |
 | `list_my_assets` | Browse your generated assets. |
 | `download_asset` | Export a completed 3D asset (`glb` / `fbx` / `obj`) → signed URL. |
+| `delete_asset` | **Permanently** delete one of your assets. Marked destructive, so clients can ask before running it. |
 
 ## How generation works
 
 Generation is **asynchronous**:
 
 1. `generate_3d_from_text({ prompt })` → returns an asset `{ id }`.
-2. `wait_for_asset({ asset_id: id })` → polls until `taskStatus === 2` (succeeded).
+2. `wait_for_asset({ asset_id: id })` → waits for `taskStatus === 2` (succeeded). A 3D
+   model usually takes 1–4 minutes, and many MCP clients cut a tool call off at 60 s, so
+   each call returns within 50 s — repeat it while it says `stillGenerating`.
 3. Read the result URL from `files.model` (GLB) or `files.image` (PNG).
 
 `taskStatus`: `0` pending · `1` processing · `2` succeeded · `3` failed. Result
