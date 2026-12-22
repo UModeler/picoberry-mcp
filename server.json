@@ -3,7 +3,7 @@
   "name": "io.github.UModeler/picoberry-mcp",
   "title": "PicoBerry",
   "description": "Generate 3D with Tripo, Meshy and Hunyuan3D, then remesh, texture, rig and animate.",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "repository": {
     "url": "https://github.com/UModeler/picoberry-mcp",
     "source": "github"
@@ -30,7 +30,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@picoberry/mcp-server",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "transport": {
         "type": "stdio"
       },
