@@ -74,6 +74,7 @@ jobs:
       # released — a mismatch after `npm publish` would strand a burnt version
       # number (npm metadata is immutable per version).
       - name: Check package.json / server.json agree
+        id: check
         run: |
           set -euo pipefail
           PKG_NAME=$(node -p "require('./package.json').name")
@@ -100,9 +101,15 @@ jobs:
             *) fail "server.json name ($SRV_NAME) must start with $EXPECT — the registry grants that prefix from the OIDC repository_owner claim and compares case-sensitively." ;;
           esac
 
-          # npm versions are immutable; republishing an existing one always fails.
+          # npm versions are immutable, so an existing one is never published again. On npm
+          # but not in the registry = an earlier run stopped half-way (0.2.0: npm took longer
+          # to serve it than we waited) — pick up from there. In both = a forgotten bump.
           if npm view "${PKG_NAME}@${PKG_VER}" version >/dev/null 2>&1; then
-            fail "${PKG_NAME}@${PKG_VER} is already on npm. Bump the version — npm will not accept a re-publish."
+            if curl -fsS "https://registry.modelcontextprotocol.io/v0/servers?search=${SRV_NAME}&version=${PKG_VER}" | grep -q '"version":"'"${PKG_VER}"'"'; then
+              fail "${PKG_NAME}@${PKG_VER} is already on npm and in the registry. Bump the version."
+            fi
+            echo "::notice::${PKG_NAME}@${PKG_VER} is already on npm — continuing with the registry."
+            echo "on_npm=true" >> "$GITHUB_OUTPUT"
           fi
           echo "OK — $SRV_NAME @ $PKG_VER"
 
@@ -110,7 +117,7 @@ jobs:
       # Actions OIDC token. Provenance is generated automatically for a public
       # package from a public repo.
       - name: Publish to npm
-        if: ${{ !inputs.dry_run }}
+        if: ${{ !inputs.dry_run && steps.check.outputs.on_npm != 'true' }}
         run: npm publish --access public
 
       - name: Install mcp-publisher
@@ -131,11 +138,11 @@ jobs:
           set -euo pipefail
           PKG_NAME=$(node -p "require('./package.json').name")
           PKG_VER=$(node -p "require('./package.json').version")
-          for i in $(seq 1 30); do
+          for i in $(seq 1 60); do
             if [ "$(curl -fsS "https://registry.npmjs.org/${PKG_NAME}/${PKG_VER}" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).mcpName ?? ''")" = "$(node -p "require('./package.json').mcpName")" ]; then
               echo "npm is serving ${PKG_VER} with mcpName"; exit 0
             fi
-            echo "waiting for npm ($i/30)…"; sleep 10
+            echo "waiting for npm ($i/60)…"; sleep 10
           done
           echo "::error::npm never served ${PKG_NAME}@${PKG_VER} with an mcpName — the registry publish would fail validation."
           exit 1
