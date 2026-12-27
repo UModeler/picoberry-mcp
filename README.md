@@ -21,6 +21,13 @@ Connecting is free, and a free account that signs in can generate right away wit
 is public under CC BY 4.0. See [pricing](https://picoberry.ai/pricing) for plans
 and credit packs, and call `list_models` for the current engines and their cost.
 
+**Low-poly props for a Unity game.** A free account can do this end to end: one of the
+two free Tripo engines returns textured low-poly models (about 5,000 faces by default),
+`remesh` brings a model to the triangle count you name, and `download_asset` with
+`format: "fbx"` and `texture_preset: "unity"` returns a .zip with the FBX, its textures
+and Unity .meta files. Comparing other 3D MCP servers? See
+[MCP servers for 3D generation, compared](https://picoberry.ai/mcp-servers-for-3d-generation).
+
 Generated models are drafts. Check them in your project before you ship.
 
 📖 **Full reference:** [API + MCP docs](https://api.picoberry.ai/docs/mcp) · [PicoBerry API](https://api.picoberry.ai/docs)
