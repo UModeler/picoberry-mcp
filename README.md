@@ -28,6 +28,9 @@ two free Tripo engines returns textured low-poly models (about 5,000 faces by de
 and Unity .meta files. Comparing other 3D MCP servers? See
 [MCP servers for 3D generation, compared](https://picoberry.ai/mcp-servers-for-3d-generation).
 
+Guides: [Textured low-poly props for a Unity game](https://github.com/UModeler/picoberry-mcp/blob/main/docs/unity-low-poly-props.md) ·
+[One MCP server for Tripo, Meshy and Hunyuan3D, with remesh, texture and rig](https://github.com/UModeler/picoberry-mcp/blob/main/docs/one-server-several-3d-engines.md)
+
 Generated models are drafts. Check them in your project before you ship.
 
 📖 **Full reference:** [API + MCP docs](https://api.picoberry.ai/docs/mcp) · [PicoBerry API](https://api.picoberry.ai/docs)
