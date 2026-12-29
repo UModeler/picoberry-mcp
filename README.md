@@ -31,6 +31,8 @@ and Unity .meta files. Comparing other 3D MCP servers? See
 Guides: [Textured low-poly props for a Unity game](https://github.com/UModeler/picoberry-mcp/blob/main/docs/unity-low-poly-props.md) ·
 [One MCP server for Tripo, Meshy and Hunyuan3D, with remesh, texture and rig](https://github.com/UModeler/picoberry-mcp/blob/main/docs/one-server-several-3d-engines.md)
 
+Agent skills for Claude Code and Codex that drive these tools: [UModeler/picoberry-skills](https://github.com/UModeler/picoberry-skills).
+
 Generated models are drafts. Check them in your project before you ship.
 
 📖 **Full reference:** [API + MCP docs](https://api.picoberry.ai/docs/mcp) · [PicoBerry API](https://api.picoberry.ai/docs)
